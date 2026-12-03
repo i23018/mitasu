@@ -14,6 +14,16 @@ body {
 }
 .app-title { font-size: 28px; font-weight: bold; letter-spacing: 0.2em; }
 .app-subtitle { font-size: 13px; opacity: 0.9; }
+.global-nav {
+  max-width: 480px; margin: 0 auto; background: #fff;
+  display: flex; justify-content: space-around;
+  border-bottom: 1px solid #d8e0d8; padding: 8px 4px;
+}
+.global-nav a {
+  color: #2f9e44; text-decoration: none; font-size: 13px;
+  padding: 4px 6px; border-radius: 999px;
+}
+.global-nav a.on { background: #e6f4ea; font-weight: bold; }
 .container {
   max-width: 480px;
   margin: 0 auto;
