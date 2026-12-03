@@ -23,12 +23,43 @@ if ($key !== '' && array_key_exists($key, $NUTRIENTS)) {
     }
 }
 
-// その栄養素を多く含む食材を、含有量の多い順に5件取得する
+// 並び方の指定：score＝総合スコア順（初期状態）、easy＝摂りやすさ優先
+$mode = (isset($_GET['mode']) && $_GET['mode'] === 'easy') ? 'easy' : 'score';
+
+// その栄養素を含む食材を全件取得し、含有量と摂りやすさで並び替える
 // （$key は $NUTRIENTS のキーであることを確認済みなので、列名として使ってよい）
 $stmt = db()->query(
-    "SELECT * FROM 11foods WHERE {$key} > 0 ORDER BY {$key} DESC LIMIT 5"
+    "SELECT * FROM 11foods WHERE {$key} > 0"
 );
-$foods = $stmt->fetchAll();
+$candidates = $stmt->fetchAll();
+
+// 摂りやすさの点数換算（◎3＝100点／○2＝60点／△1＝30点）と表示記号
+$EASE_POINT = array(3 => 100, 2 => 60, 1 => 30);
+$EASE_MARK  = array(3 => '◎', 2 => '○', 1 => '△');
+$EASE_LABEL = array(3 => '摂りやすい', 2 => 'ふつう', 1 => '少し手間');
+
+// 総合スコア＝含有量指数（候補中の最大を100）×0.7＋摂りやすさ点×0.3
+$maxVal = 0.0;
+foreach ($candidates as $f) {
+    if ((float)$f[$key] > $maxVal) { $maxVal = (float)$f[$key]; }
+}
+foreach ($candidates as $i => $f) {
+    $ease = isset($f['ease']) && $f['ease'] !== null ? (int)$f['ease'] : 2;
+    $index = ($maxVal > 0) ? (float)$f[$key] / $maxVal * 100 : 0;
+    $candidates[$i]['_ease'] = $ease;
+    $candidates[$i]['_score'] = round($index * 0.7 + $EASE_POINT[$ease] * 0.3, 1);
+}
+usort($candidates, function($a, $b) use ($mode, $key) {
+    if ($mode === 'easy') {
+        // 摂りやすさ優先：摂りやすさ→含有量の順
+        if ($a['_ease'] !== $b['_ease']) { return $b['_ease'] - $a['_ease']; }
+        return (float)$b[$key] <=> (float)$a[$key];
+    }
+    // 総合スコア順：スコア→含有量の順
+    if ($a['_score'] !== $b['_score']) { return $b['_score'] <=> $a['_score']; }
+    return (float)$b[$key] <=> (float)$a[$key];
+});
+$foods = array_slice($candidates, 0, 5);
 
 require __DIR__ . '/header.php';
 ?>
@@ -36,8 +67,13 @@ require __DIR__ . '/header.php';
 
 <div class="chips">
   <?php foreach ($NUTRIENTS as $k => $nut): ?>
-  <a class="chip <?= $k === $key ? 'on' : '' ?>" href="recommend.php?n=<?= h($k) ?>"><?= h($nut[0]) ?></a>
+  <a class="chip <?= $k === $key ? 'on' : '' ?>" href="recommend.php?n=<?= h($k) ?>&mode=<?= h($mode) ?>"><?= h($nut[0]) ?></a>
   <?php endforeach; ?>
+</div>
+
+<div class="chips">
+  <a class="chip <?= $mode === 'score' ? 'on' : '' ?>" href="recommend.php?n=<?= h($key) ?>&mode=score">総合スコア順</a>
+  <a class="chip <?= $mode === 'easy' ? 'on' : '' ?>" href="recommend.php?n=<?= h($key) ?>&mode=easy">摂りやすさ優先</a>
 </div>
 
 <div class="card">
@@ -55,8 +91,11 @@ require __DIR__ . '/header.php';
   <?php foreach ($foods as $i => $f): ?>
   <div class="item-row">
     <span class="nm"><span class="rank"><?= $i + 1 ?>位</span><?= h($f['name']) ?>
-      <span class="small">（<?= h($f['unit']) ?>）</span></span>
-    <span><?= h($NUTRIENTS[$key][0]) ?> <?= fmtNum($f[$key]) ?> <?= h($NUTRIENTS[$key][1]) ?></span>
+      <span class="small">（<?= h($f['unit']) ?>）</span><br>
+      <span class="small">摂りやすさ <?= $EASE_MARK[$f['_ease']] ?> <?= h($EASE_LABEL[$f['_ease']]) ?>
+      <?php if (!empty($f['ease_note'])): ?>（<?= h($f['ease_note']) ?>）<?php endif; ?></span></span>
+    <span><?= h($NUTRIENTS[$key][0]) ?> <?= fmtNum($f[$key]) ?> <?= h($NUTRIENTS[$key][1]) ?>
+      <?php if ($mode === 'score'): ?><br><span class="small">総合スコア <?= fmtNum($f['_score']) ?></span><?php endif; ?></span>
   </div>
   <?php endforeach; ?>
   <?php if (count($foods) === 0): ?>
@@ -64,6 +103,8 @@ require __DIR__ . '/header.php';
   <?php endif; ?>
 </div>
 
-<p class="small">含有量は1食分あたりの概算値です。</p>
+<p class="small">含有量は1食分あたりの概算値です。
+総合スコアは「含有量の指数（候補中の最大を100）×0.7＋摂りやすさ（◎100／○60／△30）×0.3」で計算しています。
+「摂りやすさ優先」に切り替えると、摂りやすさ→含有量の順で並びます。</p>
 
 <?php require __DIR__ . '/footer.php'; ?>
