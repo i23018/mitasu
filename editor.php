@@ -4,7 +4,8 @@
 // 設定してから、フォームの中で require する。フォームの id は mealForm とすること。
 ?>
 <label>食品を検索して追加</label>
-<input type="text" id="foodSearch" placeholder="食品名で検索（例：納豆）">
+<input type="text" id="foodSearch" placeholder="食品名で検索（例：納豆／なっとう／ナットウ）">
+<p class="small">漢字・ひらがな・カタカナのどれで入力しても候補が出ます（例：「ぎゅうにゅう」で牛乳、「たまご」で卵）。</p>
 <div id="candidates"></div>
 
 <div id="rows"></div>
@@ -55,6 +56,33 @@ function removeRow(i) {
   renderRows();
 }
 
+// 検索用に文字列をそろえる：カタカナはひらがなに変換する。
+// これで「ナットウ」「なっとう」「納豆」のどれでも照合できる。
+function normKana(s) {
+  return String(s).replace(/[\u30a1-\u30f6]/g, function(c) {
+    return String.fromCharCode(c.charCodeAt(0) - 0x60);
+  });
+}
+
+// 長音（ー）を除いた形も比べる（「よーぐると」と「よぐると」のような揺れ対策）
+function stripCho-on(s) {
+  return s.replace(/ー/g, '');
+}
+
+// 食品名そのもの、または読み（yomi）のどちらかに一致したら候補にする
+function foodMatches(f, q) {
+  var nq = normKana(q);
+  var targets = [normKana(f.name)];
+  if (f.yomi) {
+    f.yomi.split(/\s+/).forEach(function(y) { targets.push(normKana(y)); });
+  }
+  for (var i = 0; i < targets.length; i++) {
+    if (targets[i].indexOf(nq) !== -1) { return true; }
+    if (stripCho-on(targets[i]).indexOf(stripCho-on(nq)) !== -1) { return true; }
+  }
+  return false;
+}
+
 document.getElementById('foodSearch').addEventListener('input', function() {
   var q = this.value.trim();
   var box = document.getElementById('candidates');
@@ -62,7 +90,7 @@ document.getElementById('foodSearch').addEventListener('input', function() {
   var html = '';
   var count = 0;
   FOODS.forEach(function(f) {
-    if (f.name.indexOf(q) !== -1 && count < 8) {
+    if (foodMatches(f, q) && count < 8) {
       html += '<button type="button" class="candidate" onclick="addFood(' + f.food_id + ')">' + esc(f.name) + '（' + esc(f.unit) + '）を追加</button>';
       count++;
     }
