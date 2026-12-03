@@ -38,21 +38,19 @@ $EASE_POINT = array(3 => 100, 2 => 60, 1 => 30);
 $EASE_MARK  = array(3 => '◎', 2 => '○', 1 => '△');
 $EASE_LABEL = array(3 => '摂りやすい', 2 => 'ふつう', 1 => '少し手間');
 
-// 総合スコア＝含有量指数（候補中の最大を100）×0.7＋摂りやすさ点×0.3
-$maxVal = 0.0;
-foreach ($candidates as $f) {
-    if ((float)$f[$key] > $maxVal) { $maxVal = (float)$f[$key]; }
-}
+// 総合スコア＝「1食分で1日の目標の何％を補えるか」（上限100）×0.7
+//             ＋摂りやすさ点×0.3（スペース版プレビューと同じ計算式）
 foreach ($candidates as $i => $f) {
     $ease = isset($f['ease']) && $f['ease'] !== null ? (int)$f['ease'] : 2;
-    $index = ($maxVal > 0) ? (float)$f[$key] / $maxVal * 100 : 0;
+    $pct = ($tg[$key] > 0) ? min(100, (float)$f[$key] / $tg[$key] * 100) : 0;
     $candidates[$i]['_ease'] = $ease;
-    $candidates[$i]['_score'] = round($index * 0.7 + $EASE_POINT[$ease] * 0.3, 1);
+    $candidates[$i]['_score'] = round($pct * 0.7 + $EASE_POINT[$ease] * 0.3, 1);
 }
 usort($candidates, function($a, $b) use ($mode, $key) {
     if ($mode === 'easy') {
-        // 摂りやすさ優先：摂りやすさ→含有量の順
+        // 摂りやすさ優先：摂りやすさ→総合スコアの順
         if ($a['_ease'] !== $b['_ease']) { return $b['_ease'] - $a['_ease']; }
+        if ($a['_score'] !== $b['_score']) { return $b['_score'] <=> $a['_score']; }
         return (float)$b[$key] <=> (float)$a[$key];
     }
     // 総合スコア順：スコア→含有量の順
@@ -104,7 +102,7 @@ require __DIR__ . '/header.php';
 </div>
 
 <p class="small">含有量は1食分あたりの概算値です。
-総合スコアは「含有量の指数（候補中の最大を100）×0.7＋摂りやすさ（◎100／○60／△30）×0.3」で計算しています。
-「摂りやすさ優先」に切り替えると、摂りやすさ→含有量の順で並びます。</p>
+総合スコアは「1食分で1日の目標の何％を補えるか（上限100）×0.7＋摂りやすさ（◎100／○60／△30）×0.3」で計算しています。
+「摂りやすさ優先」に切り替えると、摂りやすさ→総合スコアの順で並びます。</p>
 
 <?php require __DIR__ . '/footer.php'; ?>
