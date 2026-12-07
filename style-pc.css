@@ -2,7 +2,7 @@
    アクセス元がPC・タブレットのときに header.php が style.css の後に読み込む。
    幅を広く使い、複数カラムで一覧性を上げるレイアウトにする。
    移動は上部のナビゲーションバー（.global-nav）に一本化し、
-   下部タブバーと本文先頭の「← ホームへ戻る」ボタンはPCでは出さない。 */
+   下部タブバーはPCでは出さない。 */
 
 .container { max-width: 960px; padding: 24px 24px 40px; }
 
@@ -12,9 +12,8 @@
   box-shadow: 0 1px 3px rgba(0,0,0,0.08);
 }
 
-/* PCでは下部タブバーと「ホームへ戻る」ボタンをなくす（上部ナビで代替） */
+/* PCでは下部タブバーをなくす（上部ナビで代替） */
 body.device-pc .tabbar { display: none; }
-body.device-pc .home-back-wrap { display: none; }
 .global-nav { max-width: 960px; padding: 10px 8px; }
 .global-nav a { font-size: 15px; padding: 6px 14px; }
 .tabbar { max-width: 960px; }
