@@ -27,10 +27,13 @@ if ($key !== '' && array_key_exists($key, $NUTRIENTS)) {
 
 // その栄養素を含む食材を、含有量の多い順に全件取得する
 // （$key は $NUTRIENTS のキーであることを確認済みなので、列名として使ってよい）
+// はじめは上位5件だけを表示し、「その他の食材も見る」で全件に切り替える
 $stmt = db()->query(
     "SELECT * FROM 11foods WHERE {$key} > 0 ORDER BY {$key} DESC"
 );
-$foods = $stmt->fetchAll();
+$allFoods = $stmt->fetchAll();
+$showAll = isset($_GET['all']);
+$foods = $showAll ? $allFoods : array_slice($allFoods, 0, 5);
 
 require __DIR__ . '/header.php';
 ?>
@@ -60,6 +63,11 @@ require __DIR__ . '/header.php';
     <li><?= h($f['name']) ?> <span class="small">（<?= h($f['unit']) ?>）</span></li>
     <?php endforeach; ?>
   </ul>
+  <?php if (!$showAll && count($allFoods) > 5): ?>
+  <p style="margin-top:12px"><a class="btn sub" href="recommend.php?n=<?= h($key) ?>&all=1">その他の食材も見る（全<?= count($allFoods) ?>件）</a></p>
+  <?php elseif ($showAll && count($allFoods) > 5): ?>
+  <p style="margin-top:12px"><a class="btn sub" href="recommend.php?n=<?= h($key) ?>">上位5件だけ表示する</a></p>
+  <?php endif; ?>
   <?php else: ?>
   <p>該当する食材がありません。</p>
   <?php endif; ?>
