@@ -30,13 +30,15 @@ require __DIR__ . '/header.php';
 <div class="card">今日はすべての栄養素が目標に達しています。</div>
 <?php endif; ?>
 
-<div class="card">
+<div class="card nutrient-card">
 <?php foreach ($NUTRIENTS as $k => $nut): ?>
-  <div>
-    <span class="nutrient-name"><?= h($nut[0]) ?>　<?= $rates[$k] ?>％</span>
-    <span class="nutrient-val"><?= fmtNum($totals[$k]) ?> / <?= fmtNum($tg[$k]) ?> <?= h($nut[1]) ?></span>
+  <div class="nutrient-item">
+    <div>
+      <span class="nutrient-name"><?= h($nut[0]) ?>　<?= $rates[$k] ?>％</span>
+      <span class="nutrient-val"><?= fmtNum($totals[$k]) ?> / <?= fmtNum($tg[$k]) ?> <?= h($nut[1]) ?></span>
+    </div>
+    <div class="bar"><i class="<?= $rates[$k] < 50 ? 'low' : '' ?>" style="width: <?= min(100, $rates[$k]) ?>%"></i></div>
   </div>
-  <div class="bar"><i class="<?= $rates[$k] < 50 ? 'low' : '' ?>" style="width: <?= min(100, $rates[$k]) ?>%"></i></div>
 <?php endforeach; ?>
 </div>
 
