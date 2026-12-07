@@ -15,6 +15,8 @@ header.php       共通ヘッダー
 footer.php       共通フッター（下部ナビ）
 editor.php       食品入力エディタ（入力・変更で共通利用）
 style.css        共通スタイル
+style-pc.css     PC用スタイル（PC・タブレットからのアクセス時に読み込み）
+style-sp.css     スマホ用スタイル（スマホからのアクセス時に読み込み）
 schema.sql       テーブル作成と初期データ投入用SQL
 title.txt        サイトタイトル（制作条件で必要なファイル）
 

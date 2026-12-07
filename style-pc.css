@@ -1,0 +1,28 @@
+/* ミタス 栄養管理アプリ PC用スタイル
+   アクセス元がPC・タブレットのときに header.php が style.css の後に読み込む。
+   幅を広く使い、複数カラムで一覧性を上げるレイアウトにする。 */
+
+.container { max-width: 960px; padding: 24px 24px 96px; }
+.global-nav { max-width: 960px; padding: 10px 8px; }
+.global-nav a { font-size: 15px; padding: 6px 14px; }
+.tabbar { max-width: 960px; }
+.tabbar a { font-size: 14px; }
+.app-title { font-size: 32px; }
+h1 { font-size: 24px; }
+h2 { font-size: 18px; }
+.card { padding: 20px; }
+
+/* ホームの達成率は2カラムで表示する */
+.nutrient-card {
+  display: grid; grid-template-columns: 1fr 1fr; column-gap: 36px;
+}
+
+/* ホームのメニューは4つ横並び */
+.menu-grid { grid-template-columns: repeat(4, 1fr); }
+
+/* 入力欄は広がりすぎないよう幅を抑える */
+input[type="text"], input[type="date"], input[type="number"], select {
+  max-width: 640px;
+}
+
+table { font-size: 15px; }

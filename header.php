@@ -1,5 +1,7 @@
 <?php
 // 共通ヘッダー。各ページで $pageTitle を設定し、db.php を読み込んでから require する。
+// デバイス判定：スマホなら style-sp.css、PC・タブレットなら style-pc.css を読み込む。
+$isSp = isSmartphone();
 ?>
 <!DOCTYPE html>
 <html lang="ja">
@@ -8,8 +10,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= h($pageTitle) ?> | ミタス 栄養管理アプリ</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="<?= $isSp ? 'style-sp.css' : 'style-pc.css' ?>">
 </head>
-<body>
+<body class="<?= $isSp ? 'device-sp' : 'device-pc' ?>">
 <header class="app-header">
   <div class="app-title">ミタス</div>
   <div class="app-subtitle">栄養管理アプリ</div>

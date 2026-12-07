@@ -1,0 +1,11 @@
+/* ミタス 栄養管理アプリ スマホ用スタイル
+   アクセス元がスマホのときに header.php が style.css の後に読み込む。
+   基本は style.css の1カラム（最大幅480px）そのままで、
+   ここでは小さい画面向けの微調整だけを行う。 */
+
+@media (max-width: 374px) {
+  .app-title { font-size: 24px; }
+  .global-nav a { font-size: 11px; padding: 4px 3px; }
+  .tabbar a { font-size: 11px; }
+  .container { padding: 12px 10px 96px; }
+}

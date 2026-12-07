@@ -24,6 +24,14 @@ function db() {
     return $pdo;
 }
 
+// アクセス元のデバイスがスマホかどうかをユーザーエージェントで判定する。
+// スマホなら style-sp.css、それ以外（PC・タブレット）なら style-pc.css を読み込む。
+// Androidタブレット（UAに Mobile を含まない）や iPad はPC向け表示にする。
+function isSmartphone() {
+    $ua = isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '';
+    return (bool)preg_match('/(iPhone|iPod|Android.+Mobile|Windows Phone|BlackBerry)/i', $ua);
+}
+
 // HTML表示用に文字列をエスケープする
 function h($s) {
     return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
