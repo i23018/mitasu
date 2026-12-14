@@ -9,13 +9,19 @@
 --   このファイルの 11users 作成とデモユーザー登録を実行したうえで、
 --   ALTER TABLE 11meals ADD COLUMN user_id INT NOT NULL DEFAULT 1;
 --   を実行してください（既存の記録はデモユーザーのものになります）
+-- ※管理者権限の追加前（11users に role 列がない状態）で作成済みの場合は、
+--   ALTER TABLE 11users ADD COLUMN role VARCHAR(10) NOT NULL DEFAULT 'user';
+--   を実行し、下の管理者ユーザー登録（11users と 11profile の id=2）も
+--   実行してください
 -- ============================================================
 
--- ユーザー（ログイン認証用。パスワードはハッシュ化して保存する）
+-- ユーザー（ログイン認証用。パスワードはハッシュ化して保存する。
+-- role は権限で、'user'＝一般、'admin'＝管理者）
 CREATE TABLE IF NOT EXISTS 11users (
   id INT AUTO_INCREMENT PRIMARY KEY,
   username VARCHAR(20) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
+  role VARCHAR(10) NOT NULL DEFAULT 'user',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -79,12 +85,18 @@ CREATE TABLE IF NOT EXISTS 11meal_items (
 );
 
 -- デモユーザー（ユーザー名 demo／パスワード demo1234。発表・動作確認用）
-INSERT INTO 11users (id, username, password_hash)
-VALUES (1, 'demo', '$2y$10$GLVsDLIP2Aq8GIlOuV8Ni.G9UFRA.3xHYftsnBPUfZWYEwzW8Gzui');
+INSERT INTO 11users (id, username, password_hash, role)
+VALUES (1, 'demo', '$2y$10$GLVsDLIP2Aq8GIlOuV8Ni.G9UFRA.3xHYftsnBPUfZWYEwzW8Gzui', 'user');
 
--- デモユーザーのプロフィール初期値
+-- 管理者ユーザー（ユーザー名 admin／パスワード admin1234。
+-- 初期パスワードのまま使わず、運用時は変更すること）
+INSERT INTO 11users (id, username, password_hash, role)
+VALUES (2, 'admin', '$2y$10$5kK0AQbliTQjR/RUSG8XUusHEb1YfgVUNXI7vjEpK6JgDPf85FoSu', 'admin');
+
+-- デモユーザーと管理者のプロフィール初期値
 INSERT INTO 11profile (id, age_group, allergy, activity, height, weight)
-VALUES (1, '20代', 'なし', 'ふつう', NULL, NULL);
+VALUES (1, '20代', 'なし', 'ふつう', NULL, NULL),
+       (2, '20代', 'なし', 'ふつう', NULL, NULL);
 
 -- 食品データ（25品目）
 INSERT INTO 11foods (name, unit, energy, protein, fat, carbs, fiber, calcium, iron, vit_a, vit_c, vit_d, ease, ease_note) VALUES

@@ -36,6 +36,10 @@ $navItems = array(
     'recommend.php'   => array('おすすめ食材', array('recommend.php')),
     'mypage.php'      => array('マイページ', array('mypage.php')),
 );
+// 管理者だけ「管理」メニューを追加する
+if (isAdmin()) {
+    $navItems['admin.php'] = array('管理', array('admin.php', 'admin_users.php', 'admin_foods.php'));
+}
 $currentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
 ?>
 <?php if (currentUserId() !== null): ?>

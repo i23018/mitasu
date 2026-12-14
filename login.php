@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute(array($username));
         $user = $stmt->fetch();
         if ($user && password_verify($password, $user['password_hash'])) {
-            loginAs($user['id'], $user['username']);
+            loginAs($user['id'], $user['username'], isset($user['role']) ? $user['role'] : 'user');
             header('Location: index.php');
             exit;
         }
@@ -65,7 +65,8 @@ require __DIR__ . '/header.php';
 
 <div class="card">
   <p>はじめての方は <a href="register.php">ユーザー登録</a> からどうぞ。</p>
-  <p class="small">デモアカウント：ユーザー名 demo／パスワード demo1234</p>
+  <p class="small">デモアカウント：ユーザー名 demo／パスワード demo1234<br>
+  管理者アカウント：ユーザー名 admin／パスワード admin1234</p>
 </div>
 
 <?php require __DIR__ . '/footer.php'; ?>

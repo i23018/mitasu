@@ -109,10 +109,35 @@ function requireLogin() {
 }
 
 // ログイン状態にする（セッションIDを作り直して固定化攻撃を防ぐ）
-function loginAs($userId, $username) {
+// 権限（role）は 'user'（一般）または 'admin'（管理者）
+function loginAs($userId, $username, $role = 'user') {
     session_regenerate_id(true);
     $_SESSION['user_id'] = (int)$userId;
     $_SESSION['username'] = (string)$username;
+    $_SESSION['role'] = ($role === 'admin') ? 'admin' : 'user';
+}
+
+// ログイン中のユーザーが管理者かどうか
+function isAdmin() {
+    return isset($_SESSION['role']) && $_SESSION['role'] === 'admin';
+}
+
+// 管理者専用ページの入口で呼ぶ。未ログインならログイン画面へ、
+// 一般ユーザーなら権限エラーを表示して終了する。
+function requireAdmin() {
+    $userId = requireLogin();
+    if (!isAdmin()) {
+        http_response_code(403);
+        echo '<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8">'
+           . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+           . '<title>権限エラー | ミタス 栄養管理アプリ</title></head><body>'
+           . '<h1>ミタス</h1>'
+           . '<p>このページは管理者だけが利用できます。</p>'
+           . '<p><a href="index.php">ホームへ戻る</a></p>'
+           . '</body></html>';
+        exit;
+    }
+    return $userId;
 }
 
 // CSRF対策トークン（フォーム送信が自分の画面からであることを確認する）

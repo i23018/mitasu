@@ -15,6 +15,7 @@
 /* PCでは下部タブバーをなくす（上部ナビで代替） */
 body.device-pc .tabbar { display: none; }
 .global-nav { max-width: 960px; padding: 10px 8px; }
+.user-bar { max-width: 960px; }
 .global-nav a { font-size: 15px; padding: 6px 14px; }
 .tabbar { max-width: 960px; }
 .tabbar a { font-size: 14px; }

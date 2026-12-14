@@ -119,6 +119,9 @@ th { color: #5a6b5a; font-weight: normal; font-size: 12px; }
   font-size: 14px; color: #495057;
 }
 .logout-form { margin: 0; }
+/* 管理画面の表と、表の中の小さなフォーム */
+.table-wrap { overflow-x: auto; }
+.inline-form { display: inline; margin: 0; }
 .opt { color: #868e96; font-size: 12px; font-weight: normal; }
 /* おすすめ食材のシンプルなリスト */
 .food-list { list-style: none; margin: 8px 0 0; padding: 0; }
