@@ -2,12 +2,14 @@
 // meal_edit.php : 食事記録の変更
 // 記録を読み込んで編集フォームに表示し、保存時は明細を入れ替える
 require __DIR__ . '/db.php';
+$userId = requireLogin();
 
 $pageTitle = '記録の変更';
 $id = isset($_REQUEST['id']) ? (int)$_REQUEST['id'] : 0;
 
-$stmt = db()->prepare("SELECT * FROM 11meals WHERE id = ?");
-$stmt->execute(array($id));
+// 自分の記録だけを取得する（他人の記録は「見つかりません」になる）
+$stmt = db()->prepare("SELECT * FROM 11meals WHERE id = ? AND user_id = ?");
+$stmt->execute(array($id, $userId));
 $meal = $stmt->fetch();
 
 $errors = array();
@@ -18,6 +20,9 @@ if ($meal && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['items_json']
     if (!is_array($items)) { $items = array(); }
     // 入力チェック（不正な内容は保存せず、エラーと入力内容を表示する）
     $errors = validateMealInput($date, $mealType, $items);
+    if (!checkCsrf()) {
+        array_unshift($errors, '不正な送信です。もう一度お試しください。');
+    }
     if (count($errors) === 0) {
         $pdo = db();
         $pdo->beginTransaction();
@@ -87,6 +92,7 @@ require __DIR__ . '/header.php';
 </div>
 <?php endif; ?>
 <form id="mealForm" method="post" action="meal_edit.php">
+  <?= csrfField() ?>
   <input type="hidden" name="id" value="<?= (int)$id ?>">
   <label>日付 <span class="req">必須</span></label>
   <input type="date" name="date" required value="<?= h($date) ?>">

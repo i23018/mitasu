@@ -3,6 +3,7 @@
 // 入力内容を表示し、「登録する」で meal_complete.php へ、
 // 「戻って修正」で meal_input.php へ、内容を引き継いで送る
 require __DIR__ . '/db.php';
+$userId = requireLogin();
 
 $pageTitle = '入力内容の確認';
 
@@ -14,6 +15,9 @@ if (!is_array($items)) { $items = array(); }
 
 // 入力チェック（不正な内容は登録させず、エラーと戻り先を表示する）
 $errors = validateMealInput($date, $mealType, $items);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !checkCsrf()) {
+    array_unshift($errors, '不正な送信です。もう一度お試しください。');
+}
 
 require __DIR__ . '/header.php';
 ?>
@@ -28,6 +32,7 @@ require __DIR__ . '/header.php';
     <?php endforeach; ?>
   </ul>
   <form method="post" action="meal_input.php">
+    <?= csrfField() ?>
     <input type="hidden" name="date" value="<?= h($date) ?>">
     <input type="hidden" name="meal_type" value="<?= h($mealType) ?>">
     <input type="hidden" name="items_json" value="<?= h($itemsJson) ?>">
@@ -51,6 +56,7 @@ require __DIR__ . '/header.php';
 </div>
 
 <form method="post" action="">
+  <?= csrfField() ?>
   <input type="hidden" name="date" value="<?= h($date) ?>">
   <input type="hidden" name="meal_type" value="<?= h($mealType) ?>">
   <input type="hidden" name="items_json" value="<?= h($itemsJson) ?>">

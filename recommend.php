@@ -5,12 +5,13 @@
 // 表示はすっきりさせるため、順位・含有量・摂りやすさなどのラベルは出さず
 // 食材名のリストだけにする（並び順は含有量の多い順）
 require __DIR__ . '/db.php';
+$userId = requireLogin();
 
 $pageTitle = 'おすすめ食材';
 $today = date('Y-m-d');
-$profile = getProfile();
+$profile = getProfile($userId);
 $tg = targets($profile['activity']);
-$totals = dayTotals($today);
+$totals = dayTotals($today, $userId);
 $rates = achievementRates($totals, $tg);
 
 // 栄養素の指定があればそれを使い、なければ達成率が最も低い栄養素を自動判定する

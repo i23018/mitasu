@@ -4,6 +4,11 @@
 // db.php : データベース接続と共通処理
 // ============================================================
 
+// ログイン状態をセッションで管理する（全ページ共通で開始する）
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 // ★データベース接続情報（自分の環境に合わせて書き換えること）
 $DB_HOST = 'localhost';
 $DB_NAME = 'db2026';              // 授業で使うデータベース名
@@ -84,9 +89,58 @@ function targets($activity) {
     return $t;
 }
 
-// プロフィール（1件）を取得する。未登録なら既定値を返す。
-function getProfile() {
-    $row = db()->query("SELECT * FROM 11profile WHERE id = 1")->fetch();
+// ログイン中のユーザーIDを返す（未ログインなら null）
+function currentUserId() {
+    return isset($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
+}
+
+// ログイン中のユーザー名を返す（未ログインなら空文字）
+function currentUsername() {
+    return isset($_SESSION['username']) ? (string)$_SESSION['username'] : '';
+}
+
+// ログイン必須ページの入口で呼ぶ。未ログインならログイン画面へ送る。
+function requireLogin() {
+    if (currentUserId() === null) {
+        header('Location: login.php');
+        exit;
+    }
+    return currentUserId();
+}
+
+// ログイン状態にする（セッションIDを作り直して固定化攻撃を防ぐ）
+function loginAs($userId, $username) {
+    session_regenerate_id(true);
+    $_SESSION['user_id'] = (int)$userId;
+    $_SESSION['username'] = (string)$username;
+}
+
+// CSRF対策トークン（フォーム送信が自分の画面からであることを確認する）
+function csrfToken() {
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+// フォームに埋め込むCSRFトークンのhidden項目
+function csrfField() {
+    return '<input type="hidden" name="csrf_token" value="' . h(csrfToken()) . '">';
+}
+
+// 送信されたCSRFトークンが正しいか確認する
+function checkCsrf() {
+    return isset($_POST['csrf_token'])
+        && is_string($_POST['csrf_token'])
+        && hash_equals(csrfToken(), $_POST['csrf_token']);
+}
+
+// プロフィール（ユーザーごとに1件。id はユーザーIDと共通）を取得する。
+// 未登録なら既定値を返す。
+function getProfile($userId) {
+    $stmt = db()->prepare("SELECT * FROM 11profile WHERE id = ?");
+    $stmt->execute(array((int)$userId));
+    $row = $stmt->fetch();
     if (!$row) {
         return array(
             'age_group' => '20代', 'allergy' => 'なし', 'activity' => 'ふつう',
@@ -96,8 +150,8 @@ function getProfile() {
     return $row;
 }
 
-// 指定した日付の栄養素ごとの合計（全食品の合計）を返す
-function dayTotals($date) {
+// 指定したユーザーの、指定した日付の栄養素ごとの合計（全食品の合計）を返す
+function dayTotals($date, $userId) {
     global $NUTRIENTS;
     $cols = array();
     foreach (array_keys($NUTRIENTS) as $k) {
@@ -105,9 +159,9 @@ function dayTotals($date) {
     }
     $sql = "SELECT " . implode(', ', $cols)
          . " FROM 11meals m JOIN 11meal_items mi ON mi.meal_id = m.id"
-         . " WHERE m.meal_date = ?";
+         . " WHERE m.meal_date = ? AND m.user_id = ?";
     $stmt = db()->prepare($sql);
-    $stmt->execute(array($date));
+    $stmt->execute(array($date, (int)$userId));
     $row = $stmt->fetch();
     $totals = array();
     foreach (array_keys($NUTRIENTS) as $k) {

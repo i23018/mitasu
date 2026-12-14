@@ -3,6 +3,7 @@
 // 確認画面から送られた内容をデータベースへ登録し、完了を表示する
 // 登録後はGETへリダイレクトする（再読み込みでの二重登録を防ぐため）
 require __DIR__ . '/db.php';
+$userId = requireLogin();
 
 $pageTitle = '登録完了';
 $done = false;
@@ -19,11 +20,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['items_json'])) {
 
     // 入力チェック（確認画面を通らずに送られた場合もここで弾く）
     $errors = validateMealInput($date, $mealType, $items);
+    if (!checkCsrf()) {
+        array_unshift($errors, '不正な送信です。もう一度お試しください。');
+    }
     if (count($errors) === 0) {
         $pdo = db();
         $pdo->beginTransaction();
-        $stmt = $pdo->prepare("INSERT INTO 11meals (meal_date, meal_type) VALUES (?, ?)");
-        $stmt->execute(array($date, $mealType));
+        $stmt = $pdo->prepare("INSERT INTO 11meals (user_id, meal_date, meal_type) VALUES (?, ?, ?)");
+        $stmt->execute(array($userId, $date, $mealType));
         $mealId = (int)$pdo->lastInsertId();
         insertMealItems($mealId, $items);
         $pdo->commit();

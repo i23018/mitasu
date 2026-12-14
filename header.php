@@ -17,6 +17,15 @@ $isSp = isSmartphone();
   <div class="app-title">ミタス</div>
   <div class="app-subtitle">栄養管理アプリ</div>
 </header>
+<?php if (currentUserId() !== null): ?>
+<div class="user-bar">
+  <span><?= h(currentUsername()) ?> さん</span>
+  <form method="post" action="logout.php" class="logout-form">
+    <?= csrfField() ?>
+    <button type="submit" class="btn sub small">ログアウト</button>
+  </form>
+</div>
+<?php endif; ?>
 <?php
 // 全ページ共通のメニュー。どのページからでも、ホームを経由せずに
 // 別のページへ直接遷移できるようにする（下部ナビと併設）。
@@ -29,9 +38,11 @@ $navItems = array(
 );
 $currentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
 ?>
+<?php if (currentUserId() !== null): ?>
 <nav class="global-nav">
   <?php foreach ($navItems as $href => $item): ?>
   <a href="<?= h($href) ?>"<?= in_array($currentPage, $item[1], true) ? ' class="on"' : '' ?>><?= h($item[0]) ?></a>
   <?php endforeach; ?>
 </nav>
+<?php endif; ?>
 <main class="container">

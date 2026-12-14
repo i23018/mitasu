@@ -2,6 +2,7 @@
 // meal_input.php : 食事入力（入力ステップ）
 // 日付・食事区分・食品を入力し、確認画面（meal_confirm.php）へ送る
 require __DIR__ . '/db.php';
+$userId = requireLogin();
 
 $pageTitle = '食事入力';
 
@@ -25,6 +26,7 @@ require __DIR__ . '/header.php';
 <h1>食事入力</h1>
 
 <form id="mealForm" method="post" action="meal_confirm.php">
+  <?= csrfField() ?>
   <label>日付 <span class="req">必須</span></label>
   <input type="date" name="date" required value="<?= h($date) ?>">
 

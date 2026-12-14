@@ -5,6 +5,7 @@
 // 身長・体重は任意で、入力した場合は身長50〜250cm・体重10〜300kgの範囲内。
 // ルールに合わない入力は保存せず、エラーメッセージを表示する。
 require __DIR__ . '/db.php';
+$userId = requireLogin();
 
 $pageTitle = 'マイページ';
 $msg = '';
@@ -14,7 +15,7 @@ $ageGroups = array('10代', '20代', '30代', '40代', '50代', '60代以上');
 $activities = array('低い', 'ふつう', '高い');
 
 // 画面に表示する値（はじめは保存済みプロフィール、エラー時は入力値を保持する）
-$profile = getProfile();
+$profile = getProfile($userId);
 $form = array(
     'age_group' => $profile['age_group'],
     'allergy'   => $profile['allergy'],
@@ -24,6 +25,9 @@ $form = array(
 );
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!checkCsrf()) {
+        $errors[] = '不正な送信です。もう一度お試しください。';
+    }
     $form['age_group'] = isset($_POST['age_group']) ? $_POST['age_group'] : '';
     $form['allergy']   = isset($_POST['allergy']) ? trim($_POST['allergy']) : '';
     $form['activity']  = isset($_POST['activity']) ? $_POST['activity'] : '';
@@ -60,11 +64,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $allergy = ($form['allergy'] === '') ? 'なし' : $form['allergy'];
         $stmt = db()->prepare(
             "REPLACE INTO 11profile (id, age_group, allergy, activity, height, weight)
-             VALUES (1, ?, ?, ?, ?, ?)"
+             VALUES (?, ?, ?, ?, ?, ?)"
         );
-        $stmt->execute(array($form['age_group'], $allergy, $form['activity'], $height, $weight));
+        $stmt->execute(array($userId, $form['age_group'], $allergy, $form['activity'], $height, $weight));
         $msg = 'プロフィールを保存しました。';
-        $profile = getProfile();
+        $profile = getProfile($userId);
         $form = array(
             'age_group' => $profile['age_group'],
             'allergy'   => $profile['allergy'],
@@ -97,6 +101,7 @@ require __DIR__ . '/header.php';
 <?php endif; ?>
 
 <form method="post" action="mypage.php">
+  <?= csrfField() ?>
   <div class="card">
     <label>年齢 <span class="req">必須</span></label>
     <select name="age_group" required>

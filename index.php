@@ -2,12 +2,13 @@
 // index.php : トップページ（ホーム）
 // 今日の達成率と、最も不足している栄養素を表示する
 require __DIR__ . '/db.php';
+$userId = requireLogin();
 
 $pageTitle = 'ホーム';
 $today = date('Y-m-d');
-$profile = getProfile();
+$profile = getProfile($userId);
 $tg = targets($profile['activity']);
-$totals = dayTotals($today);
+$totals = dayTotals($today, $userId);
 $rates = achievementRates($totals, $tg);
 
 // 達成率が最も低い栄養素を探す

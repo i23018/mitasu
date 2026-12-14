@@ -2,6 +2,7 @@
 // history.php : 食事履歴
 // 日付検索・キーワード検索、記録の変更・削除、その日の合計と達成率を表示する
 require __DIR__ . '/db.php';
+$userId = requireLogin();
 
 $pageTitle = '食事履歴';
 
@@ -17,20 +18,20 @@ if (mb_strlen($kw) > 50) { $kw = mb_substr($kw, 0, 50); }
 $prev = date('Y-m-d', strtotime($date . ' -1 day'));
 $next = date('Y-m-d', strtotime($date . ' +1 day'));
 
-// その日の記録を取得（朝食→昼食→夕食→間食・夜食の順）
+// その日の自分の記録を取得（朝食→昼食→夕食→間食・夜食の順）
 $stmt = db()->prepare(
-    "SELECT * FROM 11meals WHERE meal_date = ?
+    "SELECT * FROM 11meals WHERE meal_date = ? AND user_id = ?
      ORDER BY FIELD(meal_type, '朝食', '昼食', '夕食', '間食・夜食'), id"
 );
-$stmt->execute(array($date));
+$stmt->execute(array($date, $userId));
 $meals = $stmt->fetchAll();
 
 $itemStmt = db()->prepare("SELECT * FROM 11meal_items WHERE meal_id = ? ORDER BY id");
 
 // その日の合計と達成率
-$profile = getProfile();
+$profile = getProfile($userId);
 $tg = targets($profile['activity']);
-$totals = dayTotals($date);
+$totals = dayTotals($date, $userId);
 $rates = achievementRates($totals, $tg);
 
 require __DIR__ . '/header.php';

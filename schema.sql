@@ -5,16 +5,29 @@
 -- ※旧版で作成済みの 11foods には ease／ease_note 列がありません。その場合は
 --   ALTER TABLE 11foods ADD COLUMN ease TINYINT, ADD COLUMN ease_note VARCHAR(50);
 --   を実行してから、食品データを入れ直してください
+-- ※ログイン認証の追加前（11users がない状態）で作成済みの場合は、
+--   このファイルの 11users 作成とデモユーザー登録を実行したうえで、
+--   ALTER TABLE 11meals ADD COLUMN user_id INT NOT NULL DEFAULT 1;
+--   を実行してください（既存の記録はデモユーザーのものになります）
 -- ============================================================
 
--- プロフィール（利用者は1人なので id=1 の1件だけを使う）
+-- ユーザー（ログイン認証用。パスワードはハッシュ化して保存する）
+CREATE TABLE IF NOT EXISTS 11users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(20) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- プロフィール（ユーザーごとに1件。id は 11users の id と共通）
 CREATE TABLE IF NOT EXISTS 11profile (
   id INT PRIMARY KEY,
   age_group VARCHAR(10),
   allergy VARCHAR(100),
   activity VARCHAR(10),
   height DECIMAL(5,1),
-  weight DECIMAL(5,1)
+  weight DECIMAL(5,1),
+  FOREIGN KEY (id) REFERENCES 11users(id) ON DELETE CASCADE
 );
 
 -- 食品データベース（1食分あたりの栄養素の概算値）
@@ -36,11 +49,13 @@ CREATE TABLE IF NOT EXISTS 11foods (
   ease_note VARCHAR(50)
 );
 
--- 食事記録（1回の食事）
+-- 食事記録（1回の食事。user_id で持ち主を区別する）
 CREATE TABLE IF NOT EXISTS 11meals (
   id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
   meal_date DATE NOT NULL,
-  meal_type VARCHAR(10) NOT NULL
+  meal_type VARCHAR(10) NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES 11users(id) ON DELETE CASCADE
 );
 
 -- 食事記録の明細（食事に含まれる食品。栄養素は登録時点の値をコピーして持つ）
@@ -63,7 +78,11 @@ CREATE TABLE IF NOT EXISTS 11meal_items (
   FOREIGN KEY (meal_id) REFERENCES 11meals(id) ON DELETE CASCADE
 );
 
--- プロフィールの初期値
+-- デモユーザー（ユーザー名 demo／パスワード demo1234。発表・動作確認用）
+INSERT INTO 11users (id, username, password_hash)
+VALUES (1, 'demo', '$2y$10$GLVsDLIP2Aq8GIlOuV8Ni.G9UFRA.3xHYftsnBPUfZWYEwzW8Gzui');
+
+-- デモユーザーのプロフィール初期値
 INSERT INTO 11profile (id, age_group, allergy, activity, height, weight)
 VALUES (1, '20代', 'なし', 'ふつう', NULL, NULL);
 
@@ -95,14 +114,15 @@ INSERT INTO 11foods (name, unit, energy, protein, fat, carbs, fiber, calcium, ir
 ('レバー', '1皿（50g）', 55, 9.4, 1.6, 0.3, 0, 4, 4.5, 7000, 10, 0.1, 1, '調理の手間と好き嫌いがある'),
 ('牡蠣', '5個（100g）', 60, 6.6, 1.4, 4.7, 0, 88, 1.9, 13, 3, 0, 1, '季節や価格で入手しにくい');
 
--- サンプル記録（今日の日付で入ります。不要ならこのブロックを消してから実行）
-INSERT INTO 11meals (meal_date, meal_type) VALUES (CURDATE(), '朝食');
+-- サンプル記録（デモユーザーの記録として、今日の日付で入ります。
+-- 不要ならこのブロックを消してから実行）
+INSERT INTO 11meals (user_id, meal_date, meal_type) VALUES (1, CURDATE(), '朝食');
 SET @m1 = LAST_INSERT_ID();
 INSERT INTO 11meal_items (meal_id, food_id, food_name, quantity, energy, protein, fat, carbs, fiber, calcium, iron, vit_a, vit_c, vit_d)
 SELECT @m1, id, name, 1, energy, protein, fat, carbs, fiber, calcium, iron, vit_a, vit_c, vit_d
 FROM 11foods WHERE name IN ('ごはん', '味噌汁', '卵');
 
-INSERT INTO 11meals (meal_date, meal_type) VALUES (CURDATE(), '昼食');
+INSERT INTO 11meals (user_id, meal_date, meal_type) VALUES (1, CURDATE(), '昼食');
 SET @m2 = LAST_INSERT_ID();
 INSERT INTO 11meal_items (meal_id, food_id, food_name, quantity, energy, protein, fat, carbs, fiber, calcium, iron, vit_a, vit_c, vit_d)
 SELECT @m2, id, name, 1, energy, protein, fat, carbs, fiber, calcium, iron, vit_a, vit_c, vit_d

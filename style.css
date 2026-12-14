@@ -112,6 +112,13 @@ th { color: #5a6b5a; font-weight: normal; font-size: 12px; }
 /* 入力チェックのエラー一覧と、必須／任意の表示 */
 .error-list { color: #e03131; font-size: 14px; margin: 4px 0 12px; padding-left: 20px; }
 .req { color: #e03131; font-size: 12px; font-weight: bold; }
+/* ログイン中のユーザー表示とログアウト */
+.user-bar {
+  max-width: 480px; margin: 0 auto; padding: 6px 16px 0;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 14px; color: #495057;
+}
+.logout-form { margin: 0; }
 .opt { color: #868e96; font-size: 12px; font-weight: normal; }
 /* おすすめ食材のシンプルなリスト */
 .food-list { list-style: none; margin: 8px 0 0; padding: 0; }
