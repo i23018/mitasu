@@ -32,7 +32,7 @@ function renderRows() {
   rows.forEach(function(r, i) {
     html += '<div class="item-row">';
     if (r.food_id === null) {
-      html += '<span class="nm"><input type="text" placeholder="食品名を入力" value="' + esc(r.name) + '" oninput="rows[' + i + '].name=this.value"></span>';
+      html += '<span class="nm"><input type="text" maxlength="50" placeholder="食品名を入力（50文字以内）" value="' + esc(r.name) + '" oninput="rows[' + i + '].name=this.value"></span>';
     } else {
       html += '<span class="nm">' + esc(r.name) + ' <span class="small">（' + esc(r.unit) + '）</span></span>';
     }
@@ -48,6 +48,7 @@ function renderRows() {
 function changeQty(i, d) {
   rows[i].qty += d;
   if (rows[i].qty < 1) { rows[i].qty = 1; }
+  if (rows[i].qty > 99) { rows[i].qty = 99; }
   renderRows();
 }
 
@@ -65,7 +66,7 @@ function normKana(s) {
 }
 
 // 長音（ー）を除いた形も比べる（「よーぐると」と「よぐると」のような揺れ対策）
-function stripCho-on(s) {
+function stripChoOn(s) {
   return s.replace(/ー/g, '');
 }
 
@@ -78,7 +79,7 @@ function foodMatches(f, q) {
   }
   for (var i = 0; i < targets.length; i++) {
     if (targets[i].indexOf(nq) !== -1) { return true; }
-    if (stripCho-on(targets[i]).indexOf(stripCho-on(nq)) !== -1) { return true; }
+    if (stripChoOn(targets[i]).indexOf(stripChoOn(nq)) !== -1) { return true; }
   }
   return false;
 }
@@ -122,9 +123,24 @@ document.getElementById('mealForm').addEventListener('submit', function(e) {
     e.preventDefault();
     return;
   }
+  if (rows.length > 20) {
+    err.textContent = '食品は20件までです。';
+    e.preventDefault();
+    return;
+  }
   for (var i = 0; i < rows.length; i++) {
     if (rows[i].food_id === null && rows[i].name.trim() === '') {
       err.textContent = '手入力の食品名が空です。';
+      e.preventDefault();
+      return;
+    }
+    if (rows[i].name.trim().length > 50) {
+      err.textContent = '食品名は50文字以内で入力してください。';
+      e.preventDefault();
+      return;
+    }
+    if (rows[i].qty < 1 || rows[i].qty > 99) {
+      err.textContent = '数量は1〜99の整数で入力してください。';
       e.preventDefault();
       return;
     }

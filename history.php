@@ -5,10 +5,15 @@ require __DIR__ . '/db.php';
 
 $pageTitle = '食事履歴';
 
-// 日付（不正な形式なら今日にする）
+// 日付（実在しない日付・不正な形式なら今日にする）
 $date = isset($_GET['date']) ? $_GET['date'] : date('Y-m-d');
-if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) { $date = date('Y-m-d'); }
+if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m)
+    || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
+    $date = date('Y-m-d');
+}
+// 検索キーワードは50文字まで
 $kw = isset($_GET['kw']) ? trim($_GET['kw']) : '';
+if (mb_strlen($kw) > 50) { $kw = mb_substr($kw, 0, 50); }
 $prev = date('Y-m-d', strtotime($date . ' -1 day'));
 $next = date('Y-m-d', strtotime($date . ' +1 day'));
 
@@ -44,7 +49,7 @@ require __DIR__ . '/header.php';
     <a href="history.php?date=<?= h($next) ?>&kw=<?= h($kw) ?>">翌日 →</a>
   </div>
   <label>食品名で検索</label>
-  <input type="text" name="kw" value="<?= h($kw) ?>" placeholder="例：唐揚げ">
+  <input type="text" name="kw" maxlength="50" value="<?= h($kw) ?>" placeholder="例：唐揚げ">
   <button type="submit" class="btn">検索</button>
 </form>
 

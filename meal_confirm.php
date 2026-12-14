@@ -12,12 +12,28 @@ $itemsJson = isset($_POST['items_json']) ? $_POST['items_json'] : '';
 $items = json_decode($itemsJson, true);
 if (!is_array($items)) { $items = array(); }
 
+// 入力チェック（不正な内容は登録させず、エラーと戻り先を表示する）
+$errors = validateMealInput($date, $mealType, $items);
+
 require __DIR__ . '/header.php';
 ?>
 <h1>入力内容の確認</h1>
 
-<?php if (count($items) === 0): ?>
-<div class="card">入力内容がありません。<a href="meal_input.php">食事入力に戻る</a></div>
+<?php if (count($errors) > 0): ?>
+<div class="card">
+  <p class="error">入力内容に問題があります。</p>
+  <ul class="error-list">
+    <?php foreach ($errors as $e): ?>
+    <li><?= h($e) ?></li>
+    <?php endforeach; ?>
+  </ul>
+  <form method="post" action="meal_input.php">
+    <input type="hidden" name="date" value="<?= h($date) ?>">
+    <input type="hidden" name="meal_type" value="<?= h($mealType) ?>">
+    <input type="hidden" name="items_json" value="<?= h($itemsJson) ?>">
+    <button type="submit" class="btn sub">戻って修正する</button>
+  </form>
+</div>
 <?php else: ?>
 <div class="card">
   <p>次の内容で登録しますか？</p>

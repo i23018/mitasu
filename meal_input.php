@@ -25,11 +25,11 @@ require __DIR__ . '/header.php';
 <h1>食事入力</h1>
 
 <form id="mealForm" method="post" action="meal_confirm.php">
-  <label>日付</label>
-  <input type="date" name="date" value="<?= h($date) ?>">
+  <label>日付 <span class="req">必須</span></label>
+  <input type="date" name="date" required value="<?= h($date) ?>">
 
-  <label>どの食事か</label>
-  <select name="meal_type">
+  <label>どの食事か <span class="req">必須</span></label>
+  <select name="meal_type" required>
     <?php foreach ($mealTypes as $t): ?>
     <option value="<?= h($t) ?>" <?= $t === $mealType ? 'selected' : '' ?>><?= h($t) ?></option>
     <?php endforeach; ?>

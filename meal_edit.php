@@ -10,14 +10,15 @@ $stmt = db()->prepare("SELECT * FROM 11meals WHERE id = ?");
 $stmt->execute(array($id));
 $meal = $stmt->fetch();
 
+$errors = array();
 if ($meal && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['items_json'])) {
-    $date = isset($_POST['date']) ? $_POST['date'] : $meal['meal_date'];
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) { $date = $meal['meal_date']; }
-    $mealType = isset($_POST['meal_type']) ? $_POST['meal_type'] : $meal['meal_type'];
-    $mealTypes = array('朝食', '昼食', '夕食', '間食・夜食');
-    if (!in_array($mealType, $mealTypes, true)) { $mealType = $meal['meal_type']; }
+    $date = isset($_POST['date']) ? $_POST['date'] : '';
+    $mealType = isset($_POST['meal_type']) ? $_POST['meal_type'] : '';
     $items = json_decode($_POST['items_json'], true);
-    if (is_array($items) && count($items) > 0) {
+    if (!is_array($items)) { $items = array(); }
+    // 入力チェック（不正な内容は保存せず、エラーと入力内容を表示する）
+    $errors = validateMealInput($date, $mealType, $items);
+    if (count($errors) === 0) {
         $pdo = db();
         $pdo->beginTransaction();
         $upd = $pdo->prepare("UPDATE 11meals SET meal_date = ?, meal_type = ? WHERE id = ?");
@@ -37,7 +38,19 @@ $foodsForJs = foodsForJs();
 $unitMap = array();
 foreach ($foodsForJs as $f) { $unitMap[$f['food_id']] = $f['unit']; }
 
-if ($meal) {
+if ($meal && count($errors) > 0) {
+    // エラー時は送信された内容をそのままフォームに戻す
+    foreach ($items as $it) {
+        $fid = !empty($it['food_id']) ? (int)$it['food_id'] : null;
+        $initialRows[] = array(
+            'food_id' => $fid,
+            'name' => isset($it['name']) ? (string)$it['name'] : '',
+            'unit' => ($fid !== null && isset($unitMap[$fid])) ? $unitMap[$fid] : '',
+            'qty' => isset($it['qty']) ? (int)$it['qty'] : 1,
+            'nutrients' => isset($it['nutrients']) && is_array($it['nutrients']) ? $it['nutrients'] : array(),
+        );
+    }
+} elseif ($meal) {
     $itemStmt = db()->prepare("SELECT * FROM 11meal_items WHERE meal_id = ? ORDER BY id");
     $itemStmt->execute(array($id));
     foreach ($itemStmt->fetchAll() as $it) {
@@ -63,13 +76,23 @@ require __DIR__ . '/header.php';
 <?php if (!$meal): ?>
 <div class="card">指定された記録が見つかりません。<a href="history.php">食事履歴に戻る</a></div>
 <?php else: ?>
+<?php if (count($errors) > 0): ?>
+<div class="card">
+  <p class="error">入力内容に問題があります。保存していません。</p>
+  <ul class="error-list">
+    <?php foreach ($errors as $e): ?>
+    <li><?= h($e) ?></li>
+    <?php endforeach; ?>
+  </ul>
+</div>
+<?php endif; ?>
 <form id="mealForm" method="post" action="meal_edit.php">
   <input type="hidden" name="id" value="<?= (int)$id ?>">
-  <label>日付</label>
-  <input type="date" name="date" value="<?= h($date) ?>">
+  <label>日付 <span class="req">必須</span></label>
+  <input type="date" name="date" required value="<?= h($date) ?>">
 
-  <label>どの食事か</label>
-  <select name="meal_type">
+  <label>どの食事か <span class="req">必須</span></label>
+  <select name="meal_type" required>
     <?php foreach (array('朝食', '昼食', '夕食', '間食・夜食') as $t): ?>
     <option value="<?= h($t) ?>" <?= $t === $mealType ? 'selected' : '' ?>><?= h($t) ?></option>
     <?php endforeach; ?>

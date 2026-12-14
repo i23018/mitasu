@@ -11,15 +11,27 @@ $DB_USER = 'ここに自分のユーザー名';  // ★自分のものに書き�
 $DB_PASS = 'ここに自分のパスワード';  // ★自分のものに書き換える
 
 // データベースへ接続する（PDO）。接続は1回だけ行い使い回す。
+// 接続できない場合は、詳細を出さずに案内画面を表示して終了する（異常系）。
 function db() {
     global $DB_HOST, $DB_NAME, $DB_USER, $DB_PASS;
     static $pdo = null;
     if ($pdo === null) {
         $dsn = "mysql:host={$DB_HOST};dbname={$DB_NAME};charset=utf8mb4";
-        $pdo = new PDO($dsn, $DB_USER, $DB_PASS, array(
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        ));
+        try {
+            $pdo = new PDO($dsn, $DB_USER, $DB_PASS, array(
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            ));
+        } catch (PDOException $e) {
+            http_response_code(500);
+            echo '<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8">'
+               . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+               . '<title>エラー | ミタス 栄養管理アプリ</title></head><body>'
+               . '<h1>ミタス</h1>'
+               . '<p>データベースに接続できませんでした。時間をおいて、もう一度お試しください。</p>'
+               . '</body></html>';
+            exit;
+        }
     }
     return $pdo;
 }
@@ -178,12 +190,55 @@ function insertMealItems($mealId, $items) {
                 foreach ($keys as $k) { $nut[$k] = (float)$food[$k]; }
             }
         }
+        $name = trim($name);
         if ($name === '') { continue; }
-        $qty = max(1, (int)(isset($it['qty']) ? $it['qty'] : 1));
+        $qty = min(99, max(1, (int)(isset($it['qty']) ? $it['qty'] : 1)));
         $params = array($mealId, $foodId, $name, $qty);
         foreach ($keys as $k) { $params[] = $nut[$k]; }
         $ins->execute($params);
     }
+}
+
+// 食事記録の入力チェック。問題があればエラーメッセージの一覧を返す（空なら正常）。
+// ルール：日付は実在する日付、食事区分は4区分のいずれか、食品は1〜20件、
+// 食品名は必須で50文字以内、数量は1〜99の整数。
+function validateMealInput($date, $mealType, $items) {
+    $errors = array();
+    $mealTypes = array('朝食', '昼食', '夕食', '間食・夜食');
+
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string)$date, $m)
+        || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
+        $errors[] = '日付を正しく入力してください。';
+    }
+    if (!in_array($mealType, $mealTypes, true)) {
+        $errors[] = '食事区分を選んでください。';
+    }
+    if (!is_array($items) || count($items) === 0) {
+        $errors[] = '食品を1つ以上追加してください。';
+        return $errors;
+    }
+    if (count($items) > 20) {
+        $errors[] = '食品は20件までです。';
+    }
+    foreach ($items as $it) {
+        $name = isset($it['name']) ? trim((string)$it['name']) : '';
+        if ($name === '') {
+            $errors[] = '食品名が空の行があります。';
+            break;
+        }
+        if (mb_strlen($name) > 50) {
+            $errors[] = '食品名は50文字以内で入力してください。';
+            break;
+        }
+    }
+    foreach ($items as $it) {
+        $qty = isset($it['qty']) ? $it['qty'] : null;
+        if (!is_numeric($qty) || (int)$qty != $qty || (int)$qty < 1 || (int)$qty > 99) {
+            $errors[] = '数量は1〜99の整数で入力してください。';
+            break;
+        }
+    }
+    return $errors;
 }
 
 // 達成率（％、整数）を栄養素ごとに計算する
